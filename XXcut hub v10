@@ -1,0 +1,143 @@
+-- XXcut Hub v9
+
+local Rayfield = loadstring(game:HttpGet("https://raw.githubusercontent.com/shlexware/Rayfield/main/source"))()
+
+local Window = Rayfield:CreateWindow({
+   Name = "XXcut Hub v9",
+   LoadingTitle = "Loading XXcut Hub v9...",
+   LoadingSubtitle = "by XXcut",
+   ConfigurationSaving = {Enabled = false},
+   KeySystem = false
+})
+
+local MainTab = Window:CreateTab("Main", 4483362458)
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local Camera = workspace.CurrentCamera
+local LocalPlayer = Players.LocalPlayer
+
+local AimbotEnabled = false
+local FOVVisible = true
+local ESPEnabled = false
+
+-- FOV Circle
+local FOV = Drawing.new("Circle")
+FOV.Radius = 120
+FOV.Thickness = 2
+FOV.Filled = false
+FOV.Transparency = 1
+FOV.Visible = true
+
+-- ESP function
+local function createESP(player)
+    if player == LocalPlayer then return end
+
+    local box = Drawing.new("Square")
+    box.Visible = false
+    box.Color = Color3.fromRGB(255,0,0)
+    box.Thickness = 2
+    box.Filled = false
+
+    RunService.RenderStepped:Connect(function()
+        if ESPEnabled and player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+            local pos, visible = Camera:WorldToViewportPoint(player.Character.HumanoidRootPart.Position)
+
+            if visible then
+                box.Size = Vector2.new(40,60)
+                box.Position = Vector2.new(pos.X - 20, pos.Y - 30)
+                box.Visible = true
+            else
+                box.Visible = false
+            end
+        else
+            box.Visible = false
+        end
+    end)
+end
+
+for _,p in pairs(Players:GetPlayers()) do
+    createESP(p)
+end
+
+Players.PlayerAdded:Connect(createESP)
+
+-- Main loop
+RunService.RenderStepped:Connect(function()
+
+    local viewport = Camera.ViewportSize
+    local center = Vector2.new(viewport.X/2, viewport.Y/2)
+    FOV.Position = center
+    FOV.Visible = FOVVisible
+
+    if AimbotEnabled then
+        local closestPlayer = nil
+        local shortestDistance = FOV.Radius
+
+        for _,v in pairs(Players:GetPlayers()) do
+            if v ~= LocalPlayer and v.Character and v.Character:FindFirstChild("Head") then
+                local pos, visible = Camera:WorldToViewportPoint(v.Character.Head.Position)
+
+                if visible then
+                    local dist = (Vector2.new(pos.X,pos.Y) - center).Magnitude
+
+                    if dist < shortestDistance then
+                        shortestDistance = dist
+                        closestPlayer = v
+                    end
+                end
+            end
+        end
+
+        if closestPlayer and closestPlayer.Character then
+            Camera.CFrame = CFrame.new(Camera.CFrame.Position, closestPlayer.Character.Head.Position)
+        end
+    end
+end)
+
+-- Toggles
+MainTab:CreateToggle({
+   Name = "Aimbot",
+   CurrentValue = false,
+   Callback = function(v)
+      AimbotEnabled = v
+   end
+})
+
+MainTab:CreateToggle({
+   Name = "FOV Circle",
+   CurrentValue = true,
+   Callback = function(v)
+      FOVVisible = v
+   end
+})
+
+MainTab:CreateToggle({
+   Name = "ESP",
+   CurrentValue = false,
+   Callback = function(v)
+      ESPEnabled = v
+   end
+})
+
+-- Command Bar
+MainTab:CreateInput({
+   Name = "Command Bar",
+   PlaceholderText = "type command...",
+   RemoveTextAfterFocusLost = true,
+   Callback = function(cmd)
+
+      if cmd == "speed 100" then
+         LocalPlayer.Character.Humanoid.WalkSpeed = 100
+      end
+
+      if cmd == "jump 150" then
+         LocalPlayer.Character.Humanoid.JumpPower = 150
+      end
+
+      if cmd == "reset" then
+         LocalPlayer.Character:BreakJoints()
+      end
+
+   end
+})
